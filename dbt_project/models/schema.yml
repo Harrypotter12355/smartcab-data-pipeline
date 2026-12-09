@@ -1,0 +1,86 @@
+version: 2
+
+# Tests: dbt runs each one as a SQL query. If it finds bad rows, the test FAILS.
+models:
+  - name: stg_bookings
+    columns:
+      - name: booking_id
+        tests: [unique, not_null]
+      - name: customer_id
+        tests:
+          - not_null
+          - relationships:
+              to: source('cab', 'customers')
+              field: customer_id
+      - name: status
+        tests:
+          - accepted_values:
+              values: ['requested', 'assigned', 'unassigned', 'completed', 'cancelled']
+
+  - name: stg_trips
+    columns:
+      - name: trip_id
+        tests: [unique, not_null]
+
+  - name: stg_drivers
+    columns:
+      - name: driver_id
+        tests: [unique, not_null]
+
+  - name: stg_accepted_assignments
+    columns:
+      - name: booking_id          # a booking can only have ONE accepted driver
+        tests: [unique, not_null]
+
+  - name: fact_trips
+    columns:
+      - name: trip_id
+        tests: [unique, not_null]
+      - name: booking_id
+        tests: [unique, not_null]
+      - name: driver_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_drivers')
+              field: driver_id
+      - name: fare
+        tests: [not_null]
+      - name: vehicle_type
+        tests:
+          - accepted_values:
+              values: ['mini', 'sedan', 'suv']
+
+  - name: dim_drivers
+    columns:
+      - name: driver_id
+        tests: [unique, not_null]
+
+  - name: mart_daily_kpis
+    columns:
+      - name: booking_date
+        tests: [unique, not_null]
+
+  - name: stg_driver_assignments
+    columns:
+      - name: assignment_id
+        tests: [unique, not_null]
+
+  - name: fact_bookings
+    columns:
+      - name: booking_id
+        tests: [unique, not_null]
+      - name: booking_status
+        tests:
+          - accepted_values:
+              values: ['requested', 'assigned', 'unassigned', 'completed', 'cancelled']
+      - name: driver_id
+        tests:
+          - relationships:
+              to: ref('dim_drivers')
+              field: driver_id
+
+  - name: mart_driver_stats
+    columns:
+      - name: driver_id
+        tests: [unique, not_null]

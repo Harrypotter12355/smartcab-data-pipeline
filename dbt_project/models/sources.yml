@@ -1,0 +1,38 @@
+version: 2
+
+# "Sources" = tables that already exist (made by your app and your Python ETL).
+# dbt only READS these. It never changes them.
+sources:
+  - name: cab
+    schema: public
+    tables:
+      - name: bookings
+        columns:
+          - name: booking_id
+            tests: [unique, not_null]
+      - name: trips
+        columns:
+          - name: trip_id
+            tests: [unique, not_null]
+          - name: booking_id
+            tests: [unique]
+      - name: customers
+        columns:
+          - name: customer_id
+            tests: [unique, not_null]
+      - name: drivers
+        columns:
+          - name: driver_id
+            tests: [unique, not_null]
+      - name: vehicles
+        columns:
+          - name: vehicle_id
+            tests: [unique, not_null]
+      - name: driver_assignments
+        columns:
+          - name: assignment_id
+            tests: [unique, not_null]
+      - name: analytics_fact_trips   # made by your Python ETL (Phase 4)
+        columns:
+          - name: trip_id
+            tests: [unique, not_null]

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Cab · Driver</title>
+  <link rel="icon" href="images/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo"></span><span class="brand-name">Smart Cab</span><span class="role-tag">Driver</span></div>
+    <div class="topbar-right"><span class="user-chip" id="who"></span><button id="logoutBtn" class="ghost">Log out</button></div>
+  </header>
+
+  <main class="layout">
+    <section class="panel">
+      <div class="name-row"><b id="driverName"></b><span id="statusPill" class="pill">…</span></div>
+      <p class="hint" id="vehicleText"></p>
+      <div class="btn-row">
+        <button id="toggleBtn" disabled>Go online</button>
+        <button id="gpsBtn" class="link" style="flex:0; white-space:nowrap">Use my GPS</button>
+      </div>
+      <p class="hint">Click the map to set where you are. Customers near you get your offers first.</p>
+
+      <div id="offerCard" class="card offer" hidden>
+        <h3>New ride request</h3>
+        <p id="offerRoute" style="margin:4px 0"></p>
+        <p id="offerDetails" class="hint"></p>
+        <div class="timer"><span id="timerBar"></span></div>
+        <p style="margin:6px 0 0"><b id="offerTimer"></b></p>
+        <div class="btn-row">
+          <button id="acceptBtn" class="good">Accept</button>
+          <button id="rejectBtn" class="danger">Reject</button>
+        </div>
+      </div>
+
+      <div id="rideCard" class="card" hidden>
+        <h3 id="rideTitle"></h3>
+        <p id="rideRoute" style="margin:4px 0"></p>
+        <p id="rideDetails" class="hint"></p>
+        <button id="rideBtn" style="width:100%"></button>
+      </div>
+
+      <h3 style="margin-top:18px">Today</h3>
+      <div class="stats">
+        <div class="stat"><span>Trips</span><b id="statTrips">0</b></div>
+        <div class="stat"><span>Earned</span><b id="statEarn">₹0</b></div>
+      </div>
+      <p id="msg" class="error"></p>
+    </section>
+    <div id="map"></div>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="common.js"></script>
+  <script>
+    requireRole("driver");
+    el("who").textContent = getStored("name");
+    el("logoutBtn").onclick = logout;
+
+    const OFFER_SECONDS = 20;
+    const map = makeMap();
+    let me = null, focusKey = null;
+
+    map.on("click", (e) => setLocation(e.latlng.lat, e.latlng.lng));
+    async function setLocation(lat, lng) {
+      try { await api("/driver/location", { method: "POST", body: { lat, lng } }); await poll(); } catch (e) { showError(e.message); }
+    }
+    el("gpsBtn").onclick = () => {
+      if (!navigator.geolocation) return showError("GPS is not available. Click the map instead.");
+      navigator.geolocation.getCurrentPosition((p) => setLocation(p.coords.latitude, p.coords.longitude), () => showError("Could not get your GPS position. Click the map instead."));
+    };
+
+    el("toggleBtn").onclick = async () => {
+      try { await api("/driver/status", { method: "POST", body: { online: me.driver.status !== "online" } }); await poll(); } catch (e) { showError(e.message); }
+    };
+    el("acceptBtn").onclick = () => answer("accept");
+    el("rejectBtn").onclick = () => answer("reject");
+    async function answer(action) {
+      try { await api(`/driver/offers/${me.offer.assignment_id}/${action}`, { method: "POST" }); } catch (e) { showError(e.message); }
+      await poll();
+    }
+    el("rideBtn").onclick = async () => {
+      const ride = me.active_ride;
+      const action = ride.stage === "to_pickup" ? "start" : "complete";
+      try { await api(`/driver/rides/${ride.booking_id}/${action}`, { method: "POST" }); } catch (e) { showError(e.message); }
+      await poll();
+    };
+
+    async function poll() {
+      try { me = await api("/driver/me"); render(); } catch (e) { showError(e.message); }
+    }
+
+    function focusOn(key, points) {
+      if (focusKey === key) return;
+      focusKey = key;
+      if (points.length) map.fitBounds(points, { padding: [60, 60], maxZoom: 15 });
+    }
+
+    function render() {
+      const d = me.driver;
+      el("driverName").textContent = d.name;
+      el("vehicleText").textContent = `${d.vehicle_type} · ${d.plate_number}`;
+      const pill = el("statusPill"); pill.textContent = d.status; pill.className = "pill " + d.status;
+      const toggle = el("toggleBtn");
+      toggle.textContent = d.status === "online" ? "Go offline" : "Go online";
+      toggle.disabled = d.status === "busy";
+      setMarker(map, "me", d.latitude, d.longitude, COLORS.me, "You");
+
+      el("statTrips").textContent = me.stats.trips;
+      el("statEarn").textContent = rupees(me.stats.earnings);
+
+      const offer = me.offer, ride = me.active_ride;
+      el("offerCard").hidden = !offer;
+      el("rideCard").hidden = !ride;
+
+      if (offer) {
+        el("offerRoute").textContent = `${offer.pickup_address} → ${offer.destination_address}`;
+        el("offerDetails").textContent = `${offer.vehicle_type} · pickup ${offer.pickup_distance_km} km away · trip ${offer.trip_distance_km} km · about ${rupees(offer.estimated_fare)}`;
+        el("offerTimer").textContent = `Answer within ${offer.seconds_left} s`;
+        el("timerBar").style.width = Math.max(0, Math.min(100, offer.seconds_left / OFFER_SECONDS * 100)) + "%";
+        setMarker(map, "pickup", offer.pickup_lat, offer.pickup_lng, COLORS.pickup, "Pickup");
+        setMarker(map, "dest", offer.dest_lat, offer.dest_lng, COLORS.dest, "Destination");
+        focusOn("offer" + offer.assignment_id, [[d.latitude, d.longitude], [offer.pickup_lat, offer.pickup_lng], [offer.dest_lat, offer.dest_lng]]);
+      } else if (ride) {
+        el("rideTitle").textContent = ride.stage === "to_pickup" ? "Go to the pickup point" : "Trip in progress";
+        el("rideRoute").textContent = `${ride.pickup_address} → ${ride.destination_address}`;
+        el("rideDetails").textContent = `Customer: ${ride.customer_name} · about ${rupees(ride.estimated_fare)}`;
+        el("rideBtn").textContent = ride.stage === "to_pickup" ? "Customer picked up: start trip" : "Complete trip";
+        setMarker(map, "pickup", ride.pickup_lat, ride.pickup_lng, COLORS.pickup, "Pickup");
+        setMarker(map, "dest", ride.dest_lat, ride.dest_lng, COLORS.dest, "Destination");
+        focusOn("ride" + ride.booking_id, [[d.latitude, d.longitude], [ride.pickup_lat, ride.pickup_lng], [ride.dest_lat, ride.dest_lng]]);
+      } else {
+        removeMarker("pickup"); removeMarker("dest"); focusKey = null;
+      }
+    }
+
+    poll();
+    setInterval(poll, 2000);
+  </script>
+</body>
+</html>

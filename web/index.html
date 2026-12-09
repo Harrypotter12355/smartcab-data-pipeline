@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Cab · Log in</title>
+  <link rel="icon" href="images/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="auth.css">
+</head>
+<body class="auth-body">
+  <main class="auth-shell">
+
+    <!-- Left: brand and promise -->
+    <section class="hero">
+      <div>
+        <div class="brand">
+          <span class="logo"></span>
+          <div><div class="brand-name">Smart Cab</div><div class="brand-tag">Your Cab, Anytime</div></div>
+        </div>
+        <h1 class="hero-title">Move Smarter<br>with <em>Smart Cab</em></h1>
+        <p class="hero-sub">Reliable rides. Safer journeys.<br>Anywhere, anytime.</p>
+        <ul class="features">
+          <li><span class="ficon"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></span>Quick<br>Booking</li>
+          <li><span class="ficon"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6z"/></svg></span>Safe<br>Rides</li>
+          <li><span class="ficon"><svg viewBox="0 0 24 24"><path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>Live<br>Tracking</li>
+        </ul>
+      </div>
+      <div class="hero-bottom">
+        <div class="dots"><i class="on"></i><i></i><i></i></div>
+        <p id="quote">“Better Rides for a Brighter Tomorrow”</p>
+      </div>
+    </section>
+
+    <!-- Right: forms -->
+    <section class="form-side">
+      <div class="switch"><span id="switchText">New here?</span> <button id="switchBtn" class="textlink">Sign Up</button></div>
+
+      <div class="form-wrap">
+        <!-- LOG IN -->
+        <div id="loginView">
+          <h1>Welcome Back</h1>
+          <p class="sub">Login to continue your journey</p>
+
+          <div class="social">
+            <button type="button" data-soon="Google sign-in"><svg viewBox="0 0 24 24"><path fill="#4285F4" d="M23 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-5 3.4-8.4z"/><path fill="#34A853" d="M12 24c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.3 1.1-3.9 1.1-3 0-5.5-2-6.4-4.8H1.8v3A11.5 11.5 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.6 14.6a6.9 6.9 0 0 1 0-4.4v-3H1.8a11.5 11.5 0 0 0 0 10.4z"/><path fill="#EA4335" d="M12 4.8c1.7 0 3.2.6 4.4 1.7l3.3-3.3A11.5 11.5 0 0 0 1.8 7.2l3.8 3C6.5 6.8 9 4.8 12 4.8z"/></svg>Continue with Google</button>
+            <button type="button" data-soon="Apple sign-in"><svg viewBox="0 0 24 24" fill="#2A1F18"><path d="M16.4 12.7c0-2.4 2-3.5 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.15-2.9.9-3.6.9-.8 0-1.9-.9-3.1-.8-1.6 0-3.1.9-3.9 2.4-1.7 2.9-.4 7.2 1.2 9.6.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.1.8 1.3 0 2.1-1.2 2.9-2.3.9-1.3 1.3-2.6 1.3-2.7 0 0-2.6-1-2.6-3.9zM14.1 5.6c.6-.8 1.1-1.8.9-2.9-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1 .1 2-.5 2.8-1.3z"/></svg>Continue with Apple</button>
+          </div>
+          <div class="divider">or</div>
+
+          <div class="field">
+            <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
+            <input id="loginUser" placeholder="Username" autocomplete="username">
+          </div>
+          <div class="field">
+            <svg class="ico" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+            <input id="loginPass" type="password" placeholder="Password" autocomplete="current-password">
+            <button type="button" class="eye" data-eye="loginPass" aria-label="Show or hide password"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><line class="slash" x1="3" y1="3" x2="21" y2="21"/></svg></button>
+          </div>
+
+          <div class="options">
+            <label class="check"><input type="checkbox" id="remember"><span class="box"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>Keep me logged in</label>
+            <button type="button" class="textlink" data-soon="Password reset">Forgot Password?</button>
+          </div>
+          <button id="loginBtn" class="primary">Login <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </div>
+
+        <!-- SIGN UP -->
+        <div id="registerView" hidden>
+          <h1>Create your account</h1>
+          <p class="sub">Ride as a customer, or drive and earn.</p>
+
+          <div class="segmented">
+            <button type="button" id="roleCustomer" class="on">I'm a customer</button>
+            <button type="button" id="roleDriver">I'm a driver</button>
+          </div>
+
+          <div class="field"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><input id="regName" placeholder="Full name" autocomplete="name"></div>
+          <div class="field"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg><input id="regUser" placeholder="Username" autocomplete="username"></div>
+          <div class="field">
+            <svg class="ico" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+            <input id="regPass" type="password" placeholder="Password (at least 6 characters)" autocomplete="new-password">
+            <button type="button" class="eye" data-eye="regPass" aria-label="Show or hide password"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><line class="slash" x1="3" y1="3" x2="21" y2="21"/></svg></button>
+          </div>
+          <div class="field" id="phoneRow"><svg class="ico" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg><input id="regPhone" placeholder="Phone (optional)" autocomplete="tel"></div>
+          <div id="driverFields" hidden>
+            <div class="field"><svg class="ico" viewBox="0 0 24 24"><path d="M5 16l1.5-5a2 2 0 0 1 1.9-1.4h7.2a2 2 0 0 1 1.9 1.4L19 16"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg>
+              <select id="regVehicle"><option value="mini">Mini</option><option value="sedan" selected>Sedan</option><option value="suv">SUV</option></select></div>
+            <div class="field"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 12h4"/></svg><input id="regPlate" placeholder="Number plate, e.g. MH12-AB-1234"></div>
+          </div>
+          <button id="registerBtn" class="primary" style="margin-top:8px">Create account <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </div>
+
+        <p id="msg" class="form-msg"></p>
+      </div>
+
+      <footer class="svc"><span>Rides</span><span>Airports</span><span>Outstation</span><span>City Travel</span></footer>
+    </section>
+  </main>
+
+  <script src="common.js"></script>
+  <script>
+    if (getStored("token")) goHome();
+    function goHome() { location.href = getStored("role") === "driver" ? "driver.html" : "customer.html"; }
+
+    // ---- switch between Log in and Sign up
+    function showView(login) {
+      el("loginView").hidden = !login; el("registerView").hidden = login;
+      el("switchText").textContent = login ? "New here?" : "Already registered?";
+      el("switchBtn").textContent = login ? "Sign Up" : "Log in";
+      el("msg").textContent = "";
+    }
+    el("switchBtn").onclick = () => showView(el("loginView").hidden);
+
+    // ---- customer / driver switch on the sign-up form
+    function setRole(role) {
+      const driver = role === "driver";
+      el("roleDriver").classList.toggle("on", driver); el("roleCustomer").classList.toggle("on", !driver);
+      el("driverFields").hidden = !driver; el("phoneRow").hidden = driver;
+    }
+    el("roleCustomer").onclick = () => setRole("customer");
+    el("roleDriver").onclick = () => setRole("driver");
+
+    // ---- show / hide password
+    document.querySelectorAll("[data-eye]").forEach((btn) => {
+      const input = el(btn.dataset.eye), slash = btn.querySelector(".slash");
+      const sync = () => { slash.style.display = input.type === "password" ? "" : "none"; };
+      btn.onclick = () => { input.type = input.type === "password" ? "text" : "password"; sync(); };
+      sync();
+    });
+
+    // ---- buttons that are only visual in this demo
+    document.querySelectorAll("[data-soon]").forEach((b) => { b.onclick = () => showError(b.dataset.soon + " is coming soon in this demo."); });
+
+    // ---- log in
+    async function doLogin() {
+      const btn = el("loginBtn"); btn.disabled = true;
+      try {
+        const data = await api("/auth/login", { method: "POST", body: { username: el("loginUser").value.trim(), password: el("loginPass").value } });
+        saveSession(data, el("remember").checked);
+        goHome();
+      } catch (e) { showError(e.message); btn.disabled = false; }
+    }
+    el("loginBtn").onclick = doLogin;
+    ["loginUser", "loginPass"].forEach((id) => el(id).addEventListener("keydown", (e) => { if (e.key === "Enter") doLogin(); }));
+
+    // ---- sign up
+    async function doRegister() {
+      const driver = el("roleDriver").classList.contains("on");
+      const body = { role: driver ? "driver" : "customer", name: el("regName").value.trim(), username: el("regUser").value.trim(), password: el("regPass").value };
+      if (driver) { body.vehicle_type = el("regVehicle").value; body.plate_number = el("regPlate").value.trim(); }
+      else if (el("regPhone").value.trim()) body.phone = el("regPhone").value.trim();
+      const btn = el("registerBtn"); btn.disabled = true;
+      try { saveSession(await api("/auth/register", { method: "POST", body }), false); goHome(); }
+      catch (e) { showError(e.message); btn.disabled = false; }
+    }
+    el("registerBtn").onclick = doRegister;
+
+    // ---- rotating quote
+    const QUOTES = ["“Better Rides for a Brighter Tomorrow”", "“Your driver is just a tap away”", "“Every journey, handled with care”"];
+    let q = 0;
+    setInterval(() => {
+      q = (q + 1) % QUOTES.length;
+      el("quote").style.opacity = 0;
+      setTimeout(() => {
+        el("quote").textContent = QUOTES[q]; el("quote").style.opacity = 1;
+        document.querySelectorAll(".dots i").forEach((d, i) => d.classList.toggle("on", i === q));
+      }, 300);
+    }, 5000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+# Two containers:
+#   cab-db  = a PostgreSQL database just for the Docker version of the project
+#   airflow = Airflow (web page + scheduler) with Python, your ETL code and dbt inside
+#
+# Start:  docker compose up --build
+# Stop:   Ctrl+C, then  docker compose down     (your data is kept)
+# Wipe:   docker compose down -v                (deletes the Docker database too)
+
+services:
+  cab-db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres        # local learning only
+      POSTGRES_DB: smartcab
+    ports:
+      - "5433:5432"                      # 5433 so it does not clash with your Windows PostgreSQL (5432)
+    volumes:
+      - cab_pgdata:/var/lib/postgresql/data
+      # These run automatically the first time the database is created:
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./sql/analytics_schema.sql:/docker-entrypoint-initdb.d/02_analytics_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d smartcab"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  airflow:
+    build: .
+    depends_on:
+      cab-db:
+        condition: service_healthy
+    command: standalone
+    ports:
+      - "8080:8080"
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      # Local learning only: no login screen. Never do this on a real server.
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "True"
+      AIRFLOW__API_AUTH__JWT_SECRET: "local-learning-only-secret-key-change-me-0123456789"
+      # How our own code finds the database (read by app/db.py)
+      DB_HOST: cab-db
+      DB_PORT: "5432"
+      DB_NAME: smartcab
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      PYTHONPATH: /opt/airflow/project
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./app:/opt/airflow/project/app:ro
+      - ./etl:/opt/airflow/project/etl:ro
+      - ./scripts:/opt/airflow/project/scripts:ro
+      - ./dbt_project:/opt/airflow/project/dbt_project
+
+volumes:
+  cab_pgdata:

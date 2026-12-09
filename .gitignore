@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+/dbt_project/target/
+/dbt_project/logs/
+/dbt_project/.user.yml

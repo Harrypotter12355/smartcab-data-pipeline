@@ -1,0 +1,15 @@
+name: smart_cab
+version: "1.0.0"
+config-version: 2
+profile: smart_cab
+
+model-paths: ["models"]
+test-paths: ["tests"]
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  smart_cab:
+    staging:
+      +materialized: view     # light "cleaned copies" of the raw tables
+    marts:
+      +materialized: table    # final tables for dashboards

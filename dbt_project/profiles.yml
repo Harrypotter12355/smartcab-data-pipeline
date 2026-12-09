@@ -1,0 +1,14 @@
+# Tells dbt how to connect to your PostgreSQL database.
+# CHANGE the password. Never upload this file to GitHub with a real password in it.
+smart_cab:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: localhost
+      port: 5432
+      user: postgres
+      password: "Hari"
+      dbname: smartcab
+      schema: analytics      # dbt creates this schema and puts its tables in it
+      threads: 1

@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Cab · Customer</title>
+  <link rel="icon" href="images/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo"></span><span class="brand-name">Smart Cab</span><span class="role-tag">Customer</span></div>
+    <div class="topbar-right"><span class="user-chip" id="who"></span><button id="logoutBtn" class="ghost">Log out</button></div>
+  </header>
+
+  <main class="layout">
+    <section class="panel">
+      <div id="bookingPanel">
+        <h2>Where to?</h2>
+        <p class="hint" id="pinHint">Click the map to set your pickup point.</p>
+        <div class="row"><span class="dot green"></span><span id="pickupLabel">Pickup: not set</span></div>
+        <div class="row"><span class="dot red"></span><span id="destLabel">Destination: not set</span></div>
+        <button id="resetPins" class="link">Reset pins</button>
+        <div id="fares" hidden></div>
+        <button id="requestBtn" style="width:100%; margin-top:12px" disabled>Request ride</button>
+      </div>
+
+      <div id="ridePanel" hidden>
+        <h2 id="rideTitle"></h2>
+        <ol id="steps" class="steps">
+          <li>Finding driver</li><li>On the way</li><li>On trip</li><li>Done</li>
+        </ol>
+        <p id="rideText"></p>
+        <div id="driverCard" class="card" hidden></div>
+        <button id="cancelBtn" class="danger" hidden>Cancel ride</button>
+        <button id="newRideBtn" hidden>Book another ride</button>
+      </div>
+
+      <p id="msg" class="error"></p>
+      <h3 style="margin-top:18px">My rides</h3>
+      <div id="history"><p class="hint">No rides yet.</p></div>
+    </section>
+    <div id="map"></div>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="common.js"></script>
+  <script>
+    requireRole("customer");
+    el("who").textContent = getStored("name");
+    el("logoutBtn").onclick = logout;
+
+    const map = makeMap();
+    let pickup = null, dest = null, vehicle = "sedan", estimateData = null, activeId = null, timer = null;
+
+    const STAGES = {
+      searching: ["Finding your driver…", "We are asking nearby drivers. This can take a minute."],
+      driver_on_the_way: ["Driver on the way", "Your driver has accepted and is coming to your pickup point."],
+      on_trip: ["On your trip", "Enjoy the ride!"],
+      completed: ["Trip completed", "Thank you for riding with us."],
+      cancelled: ["Ride cancelled", ""],
+      no_driver: ["No driver available", "Sorry, nobody could take your ride right now. Please try again."],
+    };
+    const STEP_ORDER = ["searching", "driver_on_the_way", "on_trip", "completed"];
+
+    function pin(latlng, key, color, tip) {
+      setMarker(map, key, latlng.lat, latlng.lng, color, tip);
+      return { lat: latlng.lat, lng: latlng.lng, area: nearestArea(latlng.lat, latlng.lng) };
+    }
+
+    map.on("click", (e) => {
+      if (activeId) return;
+      if (!pickup) pickup = pin(e.latlng, "pickup", COLORS.pickup, "Pickup");
+      else if (!dest) dest = pin(e.latlng, "dest", COLORS.dest, "Destination");
+      else return;
+      updateLabels();
+      if (pickup && dest) loadEstimate();
+    });
+
+    function updateLabels() {
+      el("pickupLabel").textContent = pickup ? "Pickup: " + pickup.area : "Pickup: not set";
+      el("destLabel").textContent = dest ? "Destination: " + dest.area : "Destination: not set";
+      el("pinHint").textContent = !pickup ? "Click the map to set your pickup point." : !dest ? "Now click the map to set your destination." : "Choose a vehicle and request your ride.";
+    }
+
+    el("resetPins").onclick = resetBooking;
+    function resetBooking() {
+      pickup = null; dest = null; estimateData = null;
+      removeMarker("pickup"); removeMarker("dest"); removeMarker("driver");
+      hide("fares"); el("requestBtn").disabled = true; updateLabels();
+    }
+
+    async function loadEstimate() {
+      try {
+        const q = new URLSearchParams({ pickup_lat: pickup.lat, pickup_lng: pickup.lng, dest_lat: dest.lat, dest_lng: dest.lng });
+        estimateData = await api("/rides/estimate?" + q);
+        const box = el("fares"); show("fares");
+        box.innerHTML = `<p class="hint">Distance: ${estimateData.distance_km} km (straight line)</p>` +
+          ["mini", "sedan", "suv"].map((v) => `<label class="fare"><input type="radio" name="vehicle" value="${v}" ${v === vehicle ? "checked" : ""}> ${v} <b>${rupees(estimateData.fares[v])}</b></label>`).join("");
+        box.querySelectorAll("input").forEach((i) => { i.onchange = () => { vehicle = i.value; }; });
+        el("requestBtn").disabled = false;
+      } catch (e) { showError(e.message); }
+    }
+
+    el("requestBtn").onclick = async () => {
+      try {
+        el("requestBtn").disabled = true;
+        const ride = await api("/rides", { method: "POST", body: {
+          pickup_address: pickup.area, pickup_lat: pickup.lat, pickup_lng: pickup.lng,
+          destination_address: dest.area, dest_lat: dest.lat, dest_lng: dest.lng, vehicle_type: vehicle } });
+        startTracking(ride);
+      } catch (e) { showError(e.message); el("requestBtn").disabled = false; }
+    };
+
+    function startTracking(ride) {
+      activeId = ride.booking_id;
+      hide("bookingPanel"); show("ridePanel");
+      setMarker(map, "pickup", ride.pickup_lat, ride.pickup_lng, COLORS.pickup, "Pickup: " + ride.pickup_address);
+      setMarker(map, "dest", ride.dest_lat, ride.dest_lng, COLORS.dest, "Destination: " + ride.destination_address);
+      render(ride);
+      clearInterval(timer);
+      timer = setInterval(poll, 2000);
+    }
+
+    async function poll() {
+      try { render(await api("/rides/" + activeId)); } catch (e) { showError(e.message); }
+    }
+
+    function renderSteps(stage) {
+      const idx = STEP_ORDER.indexOf(stage);
+      el("steps").hidden = idx === -1;
+      el("steps").querySelectorAll("li").forEach((li, i) => {
+        li.className = (i < idx || stage === "completed") ? "done" : i === idx ? "active" : "";
+      });
+    }
+
+    function render(ride) {
+      const [title, text] = STAGES[ride.stage];
+      el("rideTitle").textContent = title;
+      renderSteps(ride.stage);
+      let extra = "";
+      if (ride.stage === "searching") extra = ` Drivers asked so far: ${ride.attempts}.`;
+      if (ride.stage === "completed") extra = ` Fare: ${rupees(ride.fare)}.`;
+      el("rideText").textContent = text + extra;
+
+      const card = el("driverCard");
+      if (ride.driver) {
+        card.hidden = false;
+        card.innerHTML = `<b style="font-family:var(--serif);font-size:18px">${esc(ride.driver.name)}</b><br><span class="hint">${esc(ride.driver.vehicle_type)} · ${esc(ride.driver.plate_number)}</span>`;
+        if (ride.stage !== "completed") setMarker(map, "driver", ride.driver.latitude, ride.driver.longitude, COLORS.me, "Your driver");
+      } else { card.hidden = true; removeMarker("driver"); }
+
+      el("cancelBtn").hidden = !(ride.stage === "searching" || ride.stage === "driver_on_the_way");
+      const finished = ["completed", "cancelled", "no_driver"].includes(ride.stage);
+      el("newRideBtn").hidden = !finished;
+      if (finished) { clearInterval(timer); loadHistory(); }
+    }
+
+    el("cancelBtn").onclick = async () => {
+      try { render(await api("/rides/" + activeId + "/cancel", { method: "POST" })); } catch (e) { showError(e.message); }
+    };
+
+    el("newRideBtn").onclick = () => {
+      activeId = null; clearInterval(timer);
+      hide("ridePanel"); show("bookingPanel"); resetBooking();
+    };
+
+    async function loadHistory() {
+      try {
+        const rides = await api("/rides");
+        el("history").innerHTML = rides.length ? "<table>" + rides.map((r) =>
+          `<tr><td>${new Date(r.created_at).toLocaleDateString()}<br><span class="hint">${new Date(r.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span></td><td>${esc(r.pickup_address)} → ${esc(r.destination_address)}</td><td>${esc(STAGES[r.stage][0])}${r.fare ? "<br><b>" + rupees(r.fare) + "</b>" : ""}</td></tr>`).join("") + "</table>"
+          : '<p class="hint">No rides yet.</p>';
+        return rides;
+      } catch (e) { showError(e.message); return []; }
+    }
+
+    // On page load: resume a ride in progress, if there is one
+    (async () => {
+      const rides = await loadHistory();
+      const active = rides.find((r) => ["searching", "driver_on_the_way", "on_trip"].includes(r.stage));
+      if (active) startTracking(active);
+    })();
+  </script>
+</body>
+</html>
