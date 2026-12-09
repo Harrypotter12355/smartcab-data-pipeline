@@ -17,7 +17,7 @@ Then, from the project root, load the schema:
 ```bash
 psql -U postgres -d smartcab -f sql/schema.sql
 ```
-Set your Postgres password in `app/db.py` (or via the `DB_PASSWORD` env variable).
+Set `DB_PASSWORD` in the shell before starting the API or running dbt. Use `DB_HOST`, `DB_PORT`, `DB_NAME`, and `DB_USER` if your PostgreSQL setup differs from `localhost:5432`, database `smartcab`, and user `postgres`.
 
 ## 3. Test the connection (Phase 1 deliverable)
 ```bash
@@ -52,3 +52,42 @@ Open http://localhost:8000/docs and try:
 - `GET /bookings/{booking_id}` using the id returned above.
 
 Verify in the database: `SELECT * FROM bookings ORDER BY booking_id DESC LIMIT 5;`
+
+
+## Run PostgreSQL and Airflow with Docker
+
+With Docker Desktop running, start the services from the project root:
+
+```powershell
+docker compose up --build -d
+```
+
+This starts PostgreSQL on port 5433 and Airflow at http://localhost:8080
+using the local demo configuration. In Airflow, enable and trigger
+`smart_cab_pipeline` to run the simulation, Python ETL, and dbt models and tests.
+
+Run FastAPI separately in PowerShell from the project root after installing
+`requirements.txt`. These settings match the bundled demo database:
+
+```powershell
+$env:DB_PORT = '5433'
+$env:DB_PASSWORD = 'postgres'
+python -m uvicorn app.main:app --reload
+```
+
+Open http://localhost:8000/web/ for the customer and driver demo, or
+http://localhost:8000/docs for the API. See [the web platform guide](docs/web_platform.md)
+for a complete booking walkthrough.
+
+## Run the tests
+
+With a local PostgreSQL instance running and the matching environment variables
+set, install the development dependencies and run:
+
+```powershell
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+The PostgreSQL user must be able to create `smartcab_test`. The tests recreate
+the public schema in that database, so reserve it for tests.

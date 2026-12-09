@@ -1,14 +1,14 @@
 # Tells dbt how to connect to your PostgreSQL database.
-# CHANGE the password. Never upload this file to GitHub with a real password in it.
+# Set DB_PASSWORD in your shell before running dbt.
 smart_cab:
   target: dev
   outputs:
     dev:
       type: postgres
-      host: localhost
-      port: 5432
-      user: postgres
-      password: "Hari"
-      dbname: smartcab
+      host: "{{ env_var('DB_HOST', 'localhost') }}"
+      port: "{{ env_var('DB_PORT', '5432') | int }}"
+      user: "{{ env_var('DB_USER', 'postgres') }}"
+      password: "{{ env_var('DB_PASSWORD') }}"
+      dbname: "{{ env_var('DB_NAME', 'smartcab') }}"
       schema: analytics      # dbt creates this schema and puts its tables in it
       threads: 1

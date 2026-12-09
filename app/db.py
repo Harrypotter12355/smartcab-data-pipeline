@@ -10,7 +10,7 @@ DB_CONFIG = {
     "port": os.getenv("DB_PORT", "5432"),
     "dbname": os.getenv("DB_NAME", "smartcab"),
     "user": os.getenv("DB_USER", "postgres"),
-    "password": os.getenv("DB_PASSWORD", "Hari"),  # change to your password
+    "password": os.getenv("DB_PASSWORD")
 }
 
 
